@@ -18,7 +18,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.animation import FuncAnimation, PillowWriter
 from matplotlib.collections import LineCollection
-from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.colors import LinearSegmentedColormap, to_rgba
 
 FIG_DIR = Path(__file__).parent / "figures"
 M1 = M2 = L1 = L2 = G = 1.0
@@ -223,10 +223,10 @@ def run_checks() -> dict:
 # Style
 # --------------------------------------------------------------------------
 BG, TEXT, DIM = "#0a0a12", "#e6e6f0", "#3a3a5c"
-CYAN, PURPLE, MAGENTA, YELLOW = "#00f5d4", "#9b5de5", "#f15bb5", "#fee440"
+CYAN, PURPLE, MAGENTA, YELLOW = "#00ffee", "#bb00ff", "#ff00aa", "#ffee00"
 NEON = LinearSegmentedColormap.from_list("neon", [CYAN, PURPLE, MAGENTA, YELLOW])
 FLIP = LinearSegmentedColormap.from_list(
-    "flip", [YELLOW, MAGENTA, PURPLE, "#3a0ca3", "#10103a"])
+    "flip", [YELLOW, MAGENTA, PURPLE, "#6600dd", "#0d0030"])
 FLIP.set_bad(BG)
 
 plt.rcParams.update({
@@ -243,7 +243,7 @@ PI_TICKS = ([-np.pi, -np.pi / 2, 0, np.pi / 2, np.pi],
 # Figures
 # --------------------------------------------------------------------------
 def animate_fan(path: Path, y0, title: str, color: str, spread: float = 1e-4, n: int = 16,
-                t_end: float = 30.0, frames: int = 240, fps: int = 24, trail: int = 22):
+                t_end: float = 30.0, frames: int = 240, fps: int = 24, trail: int = 65):
     t, traj = fan(y0, spread, n, t_end, frames)
     x1, y1, x2, y2 = positions(traj[:, 0], traj[:, 2])              # (frames + 1, n)
     gap = np.max(np.hypot(x2 - x2[:, :1], y2 - y2[:, :1]), axis=1)  # tip spread
@@ -260,15 +260,15 @@ def animate_fan(path: Path, y0, title: str, color: str, spread: float = 1e-4, n:
     ax.axis("off")
     ring = np.linspace(0, 2 * np.pi, 200)
     ax.plot(2 * np.sin(ring), 2 * np.cos(ring), color=DIM, lw=0.8, ls=(0, (2, 4)))
-    trails = [LineCollection([], linewidths=2.2, capstyle="round") for _ in range(n)]
+    trails = [LineCollection([], linewidths=2.8, capstyle="round") for _ in range(n)]
     for tr in trails:
         ax.add_collection(tr)
-    rods = [ax.plot([], [], color=c, lw=1.6, alpha=0.9, solid_capstyle="round")[0]
+    rods = [ax.plot([], [], color=c, lw=1.8, alpha=0.95, solid_capstyle="round")[0]
             for c in colors]
-    bobs = [ax.plot([], [], "o", color=c, ms=7, mec="white", mew=0.5)[0] for c in colors]
+    bobs = [ax.plot([], [], "o", color=c, ms=8, mec="white", mew=0.5)[0] for c in colors]
     ax.plot([0], [0], "o", color=TEXT, ms=5)
     clock = ax.text(0.02, 0.02, "", transform=ax.transAxes, color=TEXT, fontsize=12)
-    fade = np.linspace(0.9, 0.0, trail - 1) ** 1.5
+    fade = np.linspace(1.0, 0.0, trail - 1) ** 1.2
 
     ax_s.set_yscale("log")
     ax_s.set_xlim(0, t_end)
@@ -305,6 +305,68 @@ def animate_fan(path: Path, y0, title: str, color: str, spread: float = 1e-4, n:
         path, writer=PillowWriter(fps=fps))
     plt.close(fig)
     return t[np.argmax(gap > 0.1)] if np.any(gap > 0.1) else np.inf
+
+
+def opening_gif(path: Path, y0=CHAOTIC, delta: float = 1e-3, t_end: float = 26.0,
+                frames: int = 240, fps: int = 24, trail: int = 75, dt: float = 1e-3):
+    """Two double pendulums side by side, started `delta` radians apart.
+
+    Left panel: released from theta1. Right panel: released from theta1 + delta,
+    everything else identical. They move as one, then diverge completely.
+    """
+    y = np.tile(np.array(y0, dtype=float)[:, None], (1, 2))
+    y[0, 1] += delta
+    every = max(1, int(round(t_end / frames / dt)))
+    traj = integrate(y, dt, frames * every, every)              # (frames + 1, 4, 2)
+    t = np.arange(frames + 1) * every * dt
+    x1, y1, x2, y2 = positions(traj[:, 0], traj[:, 2])          # each (frames + 1, 2)
+
+    colors = [CYAN, MAGENTA]
+    titles = [r"released from $\theta_1$", r"released from $\theta_1 + 0.001$ rad"]
+    fig, axes = plt.subplots(1, 2, figsize=(11.0, 5.4), dpi=80)
+    fig.subplots_adjust(left=0.02, right=0.98, top=0.88, bottom=0.07, wspace=0.04)
+    fig.suptitle(r"A difference of $0.001$ rad ($\approx 0.06^\circ$)",
+                 color=TEXT, fontsize=17)
+    fade = np.linspace(1.0, 0.0, trail - 1) ** 1.2
+    ring = np.linspace(0, 2 * np.pi, 200)
+    artists = []
+    for k, ax in enumerate(axes):
+        ax.set_xlim(-2.25, 2.25)
+        ax.set_ylim(-2.25, 2.25)
+        ax.set_aspect("equal")
+        ax.axis("off")
+        ax.plot(2 * np.sin(ring), 2 * np.cos(ring), color=DIM, lw=0.8, ls=(0, (2, 4)))
+        trail_lc = LineCollection([], linewidths=3.2, capstyle="round")
+        ax.add_collection(trail_lc)
+        rod, = ax.plot([], [], color=colors[k], lw=2.0, alpha=0.95,
+                       solid_capstyle="round")
+        bob1, = ax.plot([], [], "o", color=colors[k], ms=9, mec="white", mew=0.6)
+        bob2, = ax.plot([], [], "o", color=colors[k], ms=11, mec="white", mew=0.7)
+        ax.plot([0], [0], "o", color=TEXT, ms=6)
+        ax.set_title(titles[k], color=colors[k], fontsize=13)
+        artists.append((trail_lc, rod, bob1, bob2))
+    clock = fig.text(0.5, 0.015, "", ha="center", color=TEXT, fontsize=12)
+
+    def update(i):
+        lo = max(0, i - trail + 1)
+        for k, (trail_lc, rod, bob1, bob2) in enumerate(artists):
+            pts = np.column_stack([x2[lo:i + 1, k], y2[lo:i + 1, k]])[::-1]
+            if len(pts) > 1:
+                rgba = np.tile(to_rgba(colors[k]), (len(pts) - 1, 1))
+                rgba[:, 3] = fade[:len(pts) - 1]
+                trail_lc.set_segments(np.stack([pts[:-1], pts[1:]], axis=1))
+                trail_lc.set_color(rgba)
+            rod.set_data([0, x1[i, k], x2[i, k]], [0, y1[i, k], y2[i, k]])
+            bob1.set_data([x1[i, k]], [y1[i, k]])
+            bob2.set_data([x2[i, k]], [y2[i, k]])
+        clock.set_text(f"t = {t[i]:4.1f}")
+        return ()
+
+    order = list(range(frames + 1)) + [frames] * fps
+    FuncAnimation(fig, update, frames=order, interval=1000 / fps).save(
+        path, writer=PillowWriter(fps=fps))
+    plt.close(fig)
+    return np.max(np.hypot(x2[-1] - x2[-1, :1], y2[-1] - y2[-1, :1]))
 
 
 def flip_map_png(path: Path, th, t_flip):
@@ -384,6 +446,10 @@ def main() -> None:
     FIG_DIR.mkdir(exist_ok=True)
     d = run_checks()
     diagnostics_png(FIG_DIR / "diagnostics.png", d)
+
+    opening_sep = opening_gif(FIG_DIR / "opening.gif")
+    print(f"  opening.gif: the two tips end {opening_sep:.2f} L apart "
+          f"(from a 0.001 rad start)")
 
     t_split = animate_fan(FIG_DIR / "chaos.gif", CHAOTIC,
                           "High energy: chaos", MAGENTA)
