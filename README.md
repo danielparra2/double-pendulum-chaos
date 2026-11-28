@@ -66,7 +66,7 @@ takes until either arm flips over the top. Each pixel is one simulation (129,600
 - **Smooth regions:** neighbouring release angles behave alike — the motion is predictable.
 - **Finely striped regions:** a tiny change in the release angle changes the outcome completely. That is
   the same sensitivity seen in the opening animation, frozen into a static image.
-- **Dark centre:** from rest, a flip is only possible if $2\cos\theta_1 + \cos\theta_2 \le 1$. Inside the
+- **Blank centre:** from rest, a flip is only possible if $2\cos\theta_1 + \cos\theta_2 \le 1$. Inside the
   dashed curve the pendulum does not have the energy to flip, ever. The curve is analytic and is
   drawn on top of the simulation, not fitted to it.
 
@@ -75,8 +75,8 @@ takes until either arm flips over the top. Each pixel is one simulation (129,600
 ## Order dissolving into chaos
 
 A Poincaré section reduces each orbit to the points where it crosses $\theta_2 = 0$ moving upwards,
-plotted as $(\theta_1, p_1)$ with $p_1 = \partial\mathcal{L}/\partial\dot\theta_1$. All orbits in a panel
-share the same energy; each colour is one orbit.
+plotted as $(\theta_1, p_1)$ with $p_1 = \partial\mathcal{L}/\partial\dot\theta_1$. Each panel is one energy and its colour identifies it; all orbits in a panel
+share that energy.
 
 <p align="center">
   <img src="figures/poincare.png" alt="Poincaré sections at four energies showing closed curves breaking up into a chaotic sea" width="100%">
@@ -94,6 +94,9 @@ A regular orbit draws a curve because it is confined to a torus in phase space. 
 ---
 
 ## The system
+
+<details>
+<summary><b>Lagrangian and equations of motion</b> (click)</summary>
 
 Two point masses $m_1, m_2$ on massless rigid rods $L_1, L_2$, with angles $\theta_1, \theta_2$ measured
 from the downward vertical. The Lagrangian is $\mathcal{L} = T - V$ with
@@ -123,6 +126,8 @@ The Euler–Lagrange equations, solved for the accelerations with $\Delta = \the
 
 The code uses $m_1 = m_2 = L_1 = L_2 = g = 1$, so time is in units of $\sqrt{L/g}$ and energy in units
 of $mgL$. The rest position has $E = -3$. There is no friction, so $E = T + V$ is conserved.
+
+</details>
 
 ---
 
@@ -195,7 +200,7 @@ requirements.txt     # numpy, matplotlib, pillow
 LICENSE              # MIT
 ```
 
-Related: [simple-pendulum-phase-portrait](https://github.com/danielparra2/simple-pendulum-phase-portrait),
+Related: [real-pendulum](https://github.com/danielparra2/real-pendulum),
 the one-pendulum case, where chaos is impossible.
 
 ---

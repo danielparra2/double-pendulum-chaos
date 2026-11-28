@@ -222,18 +222,21 @@ def run_checks() -> dict:
 # --------------------------------------------------------------------------
 # Style
 # --------------------------------------------------------------------------
-BG, TEXT, DIM = "#0a0a12", "#e6e6f0", "#3a3a5c"
-CYAN, PURPLE, MAGENTA, YELLOW = "#00ffee", "#bb00ff", "#ff00aa", "#ffee00"
-NEON = LinearSegmentedColormap.from_list("neon", [CYAN, PURPLE, MAGENTA, YELLOW])
+# Editorial Cream theme: warm paper, serif type, muted ink.
+BG, TEXT, DIM = "#FAF7F0", "#1F1D1A", "#D8D0C0"
+MUTED = "#6B6459"
+CYAN, PURPLE, MAGENTA, YELLOW = "#C0492F", "#3A4F7A", "#1F6F6B", "#B98900"
+NEON = LinearSegmentedColormap.from_list("neon", [CYAN, YELLOW, MAGENTA, PURPLE])
 FLIP = LinearSegmentedColormap.from_list(
-    "flip", [YELLOW, MAGENTA, PURPLE, "#6600dd", "#0d0030"])
+    "flip", ["#FFF3D6", "#E8C56B", YELLOW, CYAN, PURPLE])
 FLIP.set_bad(BG)
 
 plt.rcParams.update({
     "figure.facecolor": BG, "axes.facecolor": BG, "savefig.facecolor": BG,
     "text.color": TEXT, "axes.labelcolor": TEXT, "axes.edgecolor": DIM,
-    "xtick.color": TEXT, "ytick.color": TEXT, "font.size": 12,
-    "mathtext.fontset": "cm",
+    "xtick.color": MUTED, "ytick.color": MUTED, "font.size": 12,
+    "font.family": "DejaVu Serif", "mathtext.fontset": "dejavuserif",
+    "axes.titleweight": "bold",
 })
 PI_TICKS = ([-np.pi, -np.pi / 2, 0, np.pi / 2, np.pi],
             [r"$-\pi$", r"$-\pi/2$", "0", r"$\pi/2$", r"$\pi$"])
@@ -265,7 +268,7 @@ def animate_fan(path: Path, y0, title: str, color: str, spread: float = 1e-4, n:
         ax.add_collection(tr)
     rods = [ax.plot([], [], color=c, lw=1.8, alpha=0.95, solid_capstyle="round")[0]
             for c in colors]
-    bobs = [ax.plot([], [], "o", color=c, ms=8, mec="white", mew=0.5)[0] for c in colors]
+    bobs = [ax.plot([], [], "o", color=c, ms=8, mec=BG, mew=0.5)[0] for c in colors]
     ax.plot([0], [0], "o", color=TEXT, ms=5)
     clock = ax.text(0.02, 0.02, "", transform=ax.transAxes, color=TEXT, fontsize=12)
     fade = np.linspace(1.0, 0.0, trail - 1) ** 1.2
@@ -281,7 +284,7 @@ def animate_fan(path: Path, y0, title: str, color: str, spread: float = 1e-4, n:
     ax_s.set_title(f"{n} pendulums, released {spread:g} rad apart", fontsize=12, color=TEXT)
     curve, = ax_s.plot([], [], color=color, lw=2)
     ax_s.plot(t[1:], gap[1:], color=color, lw=1, alpha=0.15)
-    dot, = ax_s.plot([], [], "o", color=color, ms=8, mec="white", mew=0.8)
+    dot, = ax_s.plot([], [], "o", color=color, ms=8, mec=BG, mew=0.8)
 
     def update(i):
         lo = max(0, i - trail + 1)
@@ -340,8 +343,8 @@ def opening_gif(path: Path, y0=CHAOTIC, delta: float = 1e-3, t_end: float = 26.0
         ax.add_collection(trail_lc)
         rod, = ax.plot([], [], color=colors[k], lw=2.0, alpha=0.95,
                        solid_capstyle="round")
-        bob1, = ax.plot([], [], "o", color=colors[k], ms=9, mec="white", mew=0.6)
-        bob2, = ax.plot([], [], "o", color=colors[k], ms=11, mec="white", mew=0.7)
+        bob1, = ax.plot([], [], "o", color=colors[k], ms=9, mec=BG, mew=0.6)
+        bob2, = ax.plot([], [], "o", color=colors[k], ms=11, mec=BG, mew=0.7)
         ax.plot([0], [0], "o", color=TEXT, ms=6)
         ax.set_title(titles[k], color=colors[k], fontsize=13)
         artists.append((trail_lc, rod, bob1, bob2))
@@ -387,7 +390,7 @@ def flip_map_png(path: Path, th, t_flip):
     cb = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.03)
     ticks = [1, 3, 10, 30]
     cb.set_ticks(np.log10(ticks), labels=[str(v) for v in ticks])
-    cb.set_label(r"time to first flip  $t\,\sqrt{g/L}$   (dark = no flip yet)")
+    cb.set_label(r"time to first flip  $t\,\sqrt{g/L}$   (blank = no flip within 60)")
     cb.outline.set_edgecolor(DIM)
     fig.tight_layout()
     fig.savefig(path)
@@ -396,15 +399,15 @@ def flip_map_png(path: Path, th, t_flip):
 
 def poincare_png(path: Path, energies, sections):
     fig, axes = plt.subplots(1, len(energies), figsize=(4.3 * len(energies), 4.9), dpi=160)
-    for ax, E, pts in zip(axes, energies, sections):
-        ids = pts[:, 2]
-        shade = (ids - ids.min()) / max(np.ptp(ids), 1)
-        ax.scatter(pts[:, 0], pts[:, 1], s=0.5, c=NEON(shade), linewidths=0, rasterized=True)
+    tones = [MAGENTA, YELLOW, CYAN, PURPLE]
+    for i, (ax, E, pts) in enumerate(zip(axes, energies, sections)):
+        ax.scatter(pts[:, 0], pts[:, 1], s=1.4, color=tones[i % len(tones)],
+                   alpha=0.75, linewidths=0, rasterized=True)
         ax.set_title(f"$E = {E:g}$", fontsize=14)
         ax.set_xlabel(r"$\theta_1$")
         ax.set_xlim(-np.pi, np.pi)
         ax.set_xticks([-np.pi, 0, np.pi], [r"$-\pi$", "0", r"$\pi$"])
-        ax.grid(color=DIM, lw=0.3, alpha=0.4)
+        ax.grid(color=DIM, lw=0.3, alpha=0.5)
     axes[0].set_ylabel(r"$p_1$")
     fig.suptitle(r"Poincaré sections  ($\theta_2 = 0$, crossing upwards):"
                  "  order dissolves into chaos as the energy grows", fontsize=14)
